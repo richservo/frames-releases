@@ -19,8 +19,9 @@ Frames is a desktop studio for VFX artists: a board you drop media onto, **frame
 - **Talk instead of type.** Hold **Alt+Shift** anywhere, say what you want, let go: it is transcribed on your own machine (your GPU on Windows, Apple's on-device speech on a Mac) and sent to the assistant.
 - **Frames on your phone.** Pair a phone by QR code and drive the studio from its browser — nothing to install: the assistant, every widget's settings and Run, board media, live outputs and status. At home on Wi-Fi, or from anywhere with Tailscale. See [Frames on your phone](#frames-on-your-phone).
 - **Native frames, no node wiring.** Merge, Color, Blur, Keyer, Despill, Transform, Retime, Regrain and Invert run in-app in float, preview live, and bake masters (ProRes / EXR / HEVC).
+- **HDR and your Nuke colour pipeline.** Frames uses the same OCIO config as your Nuke project (ACES 2.0 / 1.3, ARRI LogC4 and the other camera logs), reads the colorspace a file declares, plays HDR footage in HDR, and composites an HDR generation with a log plate so the master goes back into Nuke looking like the viewer, at full range. See [HDR and colour](#hdr-and-colour).
 - **ComfyUI templates as forms.** Templates declare their inputs; Frames builds the settings form. Drop media into slots, hit Run.
-- **Cloud generation built in.** Google Vertex (Nano Banana, Veo, Omni), FAL (Seedance, Kling, MiniMax, Wan…), Beeble, Topaz and BytePlus from one widget.
+- **Cloud generation built in.** Google Vertex (Nano Banana, Veo, Omni), FAL (Seedance, Kling, MiniMax, Wan…), Atlas Cloud (Kling 4 in HDR, Seedance 2.5), Beeble, Topaz and BytePlus from one widget. A video plate goes up frame-exact and the result comes back cut, timed and sized to the plate.
 - **A built-in manual.** **F1** opens the page for whatever you're looking at: the selected widget, the native frame, or the panel you're on.
 - **Lineage by default.** Every output knows which inputs and settings produced it.
 - **RunPod without the website.** Deploy a GPU pod from a wizard (hardware, storage, software, your Hugging Face token — all set for you), see your balance and every pod live, and let pods stop themselves when the GPU sits idle.
@@ -102,6 +103,8 @@ To run ComfyUI templates, add a connection first (see [Connection](#connection))
 
 Frames has an assistant built in that **operates the app for you**. Press **Shift+Tab** anywhere and type what you want, in plain words — from one change to a whole workflow. It works out the steps and carries them out with the app's own functions, live on your board. Every change can be undone.
 
+**It can talk back.** Turn on **Voice** in the assistant's title bar and it says one short line for each answer (the full answer stays on screen), with a local voice model — free, nothing leaves the computer. Pick a voice from the menu next to it and it introduces itself, so you can audition them.
+
 **Talk to it.** Hold **Alt+Shift** anywhere in Frames and speak; let go and it is transcribed and sent — the assistant opens if it was closed. Speech is turned into text locally (Whisper on Windows, installed with the runtime; Apple's on-device speech on a Mac), so your voice never leaves the computer. Another key while holding cancels it.
 
 **Things you can ask it:**
@@ -130,7 +133,9 @@ Frames has an assistant built in that **operates the app for you**. Press **Shif
 - **It asks first** only before something that costs money (a paid-service run, deploying or starting a pod) and before anything that deletes or stops work. Local runs and runs on a pod you already have running just start. **Reckless mode** (the toggle in the assistant's title bar, with a cost warning) lets it spend without asking; the window is outlined in red while it's on, and deleting still always asks.
 - **You see it work** — a status line with a clock, the model's thinking, the reply as it streams, and one card per action with **Undo**.
 - **It learns how you work.** What it had to look up, the way you set things up and your preferences are kept as memory, so a repeat request is one recall, not a lookup. It tidies that memory itself now and then (overlapping entries folded into one); see or edit it in **Settings → Assistant memory**.
-- **Your own model.** It uses the board's Prompt Enhancer backend (Gemini, Claude, an OpenAI-compatible endpoint, or Ollama) and the board's allowed credentials. One conversation per board, kept with that board even when it opens another.
+- **Your own model.** It uses the board's Prompt Enhancer backend (Gemini, Claude, an OpenAI-compatible endpoint, or Ollama) and the board's allowed credentials. One conversation per board, kept with that board even when it opens another — plus a **project** conversation for a whole job (the Board / Project toggle). Any conversation can read another shot's, so a new shot follows the last one's guidelines.
+- **Break in any time.** Send a message while it works (typed or spoken) and it goes in after the current step — no need to stop it.
+- **Web research.** It can search the web (Google-grounded) and read public pages when an answer needs it.
 - **Tested with Gemini.** The assistant is tested and recommended with **Gemini** (a Flash model keeps it fast and cheap). It also runs on other models (Claude, OpenAI-compatible endpoints, Ollama), but those are untested, so the quality of their results can't be verified.
 - **Private if you want it.** Point it at a local model with **Ollama** and the assistant runs entirely on your computer — your prompts, your board and your files never leave your machine. (Ollama on your own pod keeps it on hardware you control.)
 
@@ -153,6 +158,8 @@ Use Frames from a phone's browser (Android or iPhone, nothing to install) while 
 - **Status** — connections (switch which one you work on), GPU / RAM / disks, transfers and errors.
 - **Boards** — tap the board name at the top: the same show / scene tree as the desktop, with search across board names and what is on them.
 
+- **Notifications** — the phone is told when a generation finishes, even with the page closed or the phone locked. **Share** sends the output you are viewing to the phone's share sheet.
+
 Each paired phone can be revoked in **Settings → Remote**; a code works once, for one device, for 10 minutes.
 
 ---
@@ -173,6 +180,7 @@ An infinite pan/zoom board (middle-mouse / two-finger drag to pan, wheel to zoom
   - **ShotGrid time logs** — which ShotGrid task this board's tracked time goes to.
 - **Media cards** — images, video and image sequences with trim (in/out marks), retime, resize, and audio.
 - **Lineage** — outputs keep a dashed line back to their inputs.
+- **Save to board folder** — on every card and every output rail thumbnail: copies the output into the board's output folder, named `{board}_{model}_{date}_{time}`.
 
 #### Native frames (run in-app, no ComfyUI needed)
 
@@ -185,19 +193,19 @@ An infinite pan/zoom board (middle-mouse / two-finger drag to pan, wheel to zoom
 | **Transform** | Alt+T | Move / scale / rotate with a gizmo, keyframeable, optional mask. |
 | **Despill** | Alt+D | Remove green/blue spill with spill replacement and cast correction. |
 | **Keyer** | Alt+K | Chroma key with screen balance, clip black/white and built-in despill. |
-| **Regrain** | Alt+G | Re-apply the plate's grain to a comp, per-channel. |
+| **Regrain** | Alt+G | Re-apply the plate's grain to a comp, per-channel; fill grain where the comp differs from the plate, with its own luminance response (no grain patches in a hot fire core). |
 | **Retime** | Alt+R | Keyable speed curve; renders in-betweens with RIFE from the master in float. |
 | **Frame** | Alt+F | ComfyUI template container: pick a template, fill its slots, Run. |
 
-Every native frame previews live and has **Run output** to bake a master in the format you pick under **Master** (ProRes 4444 / HEVC 10-bit / EXR), from the source masters at float precision, in the board's output colorspace.
+Every native frame previews live and has **Run output** to bake a master in the format you pick under **Master** (ProRes 4444 / HEVC 10-bit / EXR), from the source masters at float precision, in the board's output colorspace. **Colorspace** shows what Board default resolves to (for example *Board default (ARRI LogC4)*): the colorspace of the original plate.
 
 #### Widgets
 
 | Widget | What it does |
 |---|---|
-| **Generate Media** | Cloud image/video generation. Google Vertex (Nano Banana Pro / 2, Veo 3 / 3.1, Gemini Omni Flash), FAL (Seedance, Kling, MiniMax H3, Wan, GPT Image, Seedream, depth, upscale…), Beeble SwitchX, Topaz (upscale / interpolation), BytePlus Seedance. Reference bin, history rail, @mentions. |
-| **Inpaint** | Paint a mask and regenerate just that area as a toggleable layer, with any image model you have credentials for — Google Vertex (Nano Banana Pro / 2) or FAL (Nano Banana, GPT Image, Seedream…). Clone stamp, video timeline, layer groups. |
-| **Local Generate Media** | Video generation locally or on a pod: Wan 2.1 / 2.2 VACE, ID-V2V identity restyle, SCAIL-2 character animate / replace, MiniMax-H3 (reference, masked reference, ControlNet, first/last frame, text, face refine, FAST turbo modes, all with audio), **H3 Video → Video** (Viggle Remake swap / edit, with painted frames, pins and a guided prompt form), and LTX-2.5 (text / image, keyframes, IC-LoRA video-to-video incl. community adapters such as Obscura Remova for occlusion removal, audio-to-video). Helpers: Canny lines, RollingDepth video depth, whole-body pose. |
+| **Generate Media** | Cloud image/video generation. Google Vertex (Nano Banana Pro / 2, Veo 3 / 3.1, Gemini Omni Flash), FAL (Seedance, Kling, MiniMax H3, Wan, GPT Image, Seedream, depth, upscale…), Beeble SwitchX, Topaz (upscale / interpolation), BytePlus Seedance. Reference bin, history rail, @mentions. Atlas Cloud (Kling 4 video edit in 4K HDR, Seedance 2.5 drafts finished at 1080p / 4K). **Check conform (free)** shows how a plate goes up and comes back before you pay. |
+| **Inpaint** | Paint a mask and regenerate just that area as a toggleable layer, with any image model you have credentials for — Google Vertex (Nano Banana Pro / 2) or FAL (Nano Banana, GPT Image, Seedream…). Clone stamp, video timeline, layer groups, colour adjustment layers (grade everything below, or one linked layer). Atlas Cloud image models too. |
+| **Local Generate Media** | Video generation locally or on a pod: Wan 2.1 / 2.2 VACE, ID-V2V identity restyle, SCAIL-2 character animate / replace, MiniMax-H3 (reference, masked reference, ControlNet, first/last frame, text, face refine, FAST turbo modes, all with audio), **H3 Video → Video** (Viggle Remake swap / edit, with painted frames, pins, a guided prompt form, a **Refine** second pass and paintings used as a *Reference for…* one subject; stays loaded on the pod between runs), and LTX-2.5 (text / image, keyframes, IC-LoRA video-to-video incl. community adapters such as Obscura Remova for occlusion removal, audio-to-video). Helpers: Canny lines, RollingDepth video depth, whole-body pose. |
 | **SAM3 Mask** | Click points to mask a subject; propagates through video. Runs on your NVIDIA GPU, or on your pod (Mac, or no NVIDIA GPU). |
 | **MatAnyone** | Mask-guided video alpha matting (feed it a SAM3 mask). |
 | **ViTMatte** | Turn a rough mask into a clean alpha edge (hair, fur, props), with temporal smoothing for video. |
@@ -324,6 +332,13 @@ Each RunPod pod stops itself after its GPU has been idle for the set time (defau
 - **Terminal** — a shell on the focused endpoint.
 - **Storage** — reclaim disk space: automatic cleanup of rebuildable files, a review list with a 7-day trash, and model sizes.
 
+### HDR and colour
+
+- **Your Nuke config.** Frames converts with the OCIO config your Nuke project uses (**Settings → OCIO config**; default: the newest Nuke's ACES 2.0 studio config). Camera logs include ARRI LogC4 and LogC3, S-Log3, V-Log, Log3G10 and more.
+- **Colorspace from the file.** A Nuke render carries its Write colorspace, an EXR its colour interop id, HLG / PQ files their transfer: Frames reads it at import. Files that record nothing (a Resolve export of log) are set once in the card's Info.
+- **HDR chip.** Camera log, ACES, scene-linear and HLG / PQ footage is HDR, whether or not a shot is bright; its card shows **HDR** and plays an HDR copy while **Settings → HDR playback** is on.
+- **HDR generations on log plates.** A frame that mixes an HLG / PQ clip (a Kling HDR result) with a log plate works in one HDR display space, and a log master is written through the inverse of your config's HDR view: in Nuke it looks like the Frames viewer, with the generation's full range, and untouched plate pixels return to their own values. A Rec.709 review render gets the viewer's highlight roll-off instead of clipping.
+
 ### Credentials
 
 One encrypted store (your OS keychain) for every service: **Google Vertex** (service account), **FAL**, **Beeble**, **Topaz**, **BytePlus**, **RunPod Serverless**, **Anthropic (Claude)** and **ShotGrid** (sign in inside the app — works with Autodesk single sign-on — or legacy login / script key).
@@ -332,6 +347,8 @@ Credentials are grouped by **profile** (e.g. a client name); boards can be locke
 
 ### Settings
 
+- **OCIO config** — the colour config Frames converts with; set it to the one your Nuke project uses. Lists every config in this computer's Nuke installs; the default is the newest Nuke's ACES 2.0 studio config.
+- **HDR playback** — HDR footage plays in HDR on its card and in the Generate Media viewer, and a paused frame viewer shows HDR material in HDR (on an HDR display). Off: Rec.709 everywhere.
 - **Appearance** — **Text size** (80–200%, text only) and **Interface zoom** (80–200%, everything; Ctrl+= / Ctrl+- / Ctrl+0). Themes: **Default**, **High contrast**, **Softer**, **Midnight**, **Graphite**, **Warm**; change any of eight colours to make your own and **Save as theme…**. Live preview, **Reset**.
 - **Updates** — version, check now, download progress, release notes, **Restart to update**.
 - **Python runtime** — location, **Move…** to another drive.
